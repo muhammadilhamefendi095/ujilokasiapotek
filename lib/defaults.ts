@@ -1,7 +1,7 @@
 import type { Inputs } from "./types";
 // Nilai awal = analisis Jl. Parangtritis (Des 2026). Ganti lewat formulir.
 export const DEFAULTS: Inputs = {
-  siteName: "Calon: Jl. Parangtritis (Gatak/Dadapan, Sewon)", siteLat: -7.871956, siteLon: 110.35143, radiusKm: 2,
+  scheme: "franchise", siteName: "Calon: Jl. Parangtritis (Gatak/Dadapan, Sewon)", siteLat: -7.871956, siteLon: 110.35143, radiusKm: 2,
   benchmarks: [
     { id: "pandowo", name: "Apotek Pratama Pandowo", lat: -7.709783, lon: 110.372594, trxPerDay: 114.5, atv: 47934 },
     { id: "cebongan", name: "Apotek Pratama Cebongan", lat: -7.730714, lon: 110.330221, trxPerDay: 173.9, atv: 46379 },

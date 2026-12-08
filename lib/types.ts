@@ -2,7 +2,7 @@ export interface Place { name: string; lat: number; lon: number; weight: number;
 export interface Benchmark { id: string; name: string; lat: number; lon: number; trxPerDay: number; atv: number }
 export interface Scenario3<T> { pess: T; mod: T; opt: T }
 export interface Inputs {
-  siteName: string; siteLat: number; siteLon: number; radiusKm: number;
+  scheme: "franchise" | "sendiri"; siteName: string; siteLat: number; siteLon: number; radiusKm: number;
   benchmarks: Benchmark[];
   gm: number; feePct: number; fixedCost: number; rentMonthly: number; imputedRents: number[];
   hasDoctor: boolean; brand: Scenario3<number>; dokter: Scenario3<number>;
