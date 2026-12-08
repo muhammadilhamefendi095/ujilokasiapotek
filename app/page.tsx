@@ -50,6 +50,7 @@ export default function Page() {
   const [step, setStep] = useState(0);
   const [msg, setMsg] = useState(""); const [busy, setBusy] = useState(false);
   const [real, setReal] = useState<Record<string, RealisasiSummary[]>>({});
+  const [upErr, setUpErr] = useState<Record<string, string>>({});
   const [marginFrom, setMarginFrom] = useState(""); const [intro, setIntro] = useState(true);
   const loaded = useRef(false);
   useEffect(() => { try { const s = localStorage.getItem(KEY); if (s) setInp({ ...DEFAULTS, ...JSON.parse(s) }); if (localStorage.getItem("uji-intro") === "1") setIntro(false); } catch {} loaded.current = true; }, []);
@@ -77,14 +78,15 @@ export default function Page() {
   }
   async function onRealisasi(id: string, files: FileList | null) {
     if (!files?.length) return;
+    setUpErr((e) => ({ ...e, [id]: "" }));
     try {
       const sums: RealisasiSummary[] = [];
       for (const f of Array.from(files)) sums.push(parseRealisasi(await f.arrayBuffer(), f.name));
       setReal((p) => ({ ...p, [id]: sums }));
       const days = sums.reduce((a, s) => a + s.days, 0), trx = sums.reduce((a, s) => a + s.trx, 0), om = sums.reduce((a, s) => a + s.omzet, 0);
-      set("benchmarks", inp.benchmarks.map((b) => (b.id === id ? { ...b, trxPerDay: +(trx / days).toFixed(1), atv: Math.round(om / trx) } : b)));
+      setInp((p) => ({ ...p, benchmarks: p.benchmarks.map((b) => (b.id === id ? { ...b, trxPerDay: +(trx / days).toFixed(1), atv: Math.round(om / trx) } : b)) }));
       setMsg(`Laporan dibaca: ${sums.map((s) => `${s.label} (${(s.trx / s.days).toFixed(1)} trx/hari)`).join(", ")}. Angka sudah diperbarui.`);
-    } catch (e: any) { setMsg("Gagal membaca Excel: " + e.message); }
+    } catch (e: any) { setUpErr((x) => ({ ...x, [id]: "Gagal membaca file: " + e.message })); setMsg("Gagal membaca Excel: " + e.message); }
   }
   async function onMargin(files: FileList | null) {
     if (!files?.length) return;
@@ -153,8 +155,9 @@ export default function Page() {
               return (<div key={b.id} className="card" style={{ background: "var(--pale)" }}>
                 <div className="grid"><Field label="Nama outlet"><input value={b.name} onChange={(e) => upd({ name: e.target.value })} /></Field>
                   <Coord label="Koordinat outlet" lat={b.lat} lon={b.lon} onChange={(a, o) => upd({ lat: a, lon: o })} /></div>
-                <div className="drop" style={{ margin: "10px 0" }}><label className="btn" style={{ margin: 0 }}>Pilih laporan REALISASI (.xlsx)<input type="file" accept=".xlsx" multiple hidden onChange={(e) => onRealisasi(b.id, e.target.files)} /></label>
+                <div className="drop" style={{ margin: "10px 0" }}><label className="btn" style={{ margin: 0 }}>Pilih laporan REALISASI (.xlsx)<input type="file" accept=".xlsx" multiple hidden onChange={(e) => { const f = e.target.files; onRealisasi(b.id, f).finally(() => { e.target.value = ""; }); }} /></label>
                   {real[b.id] ? <span className="chip ok">✓ {real[b.id].map((s) => `${s.label}: ${s.days} hari`).join(" · ")}</span> : <span className="chip warn">Belum diunggah, memakai angka di bawah</span>}</div>
+                {upErr[b.id] && <div className="warn" role="alert">{upErr[b.id]}</div>}
                 <div className="grid"><Num label="Transaksi per hari" value={b.trxPerDay} onChange={(v) => upd({ trxPerDay: v })} help="Rata-rata jumlah struk per hari. Terisi otomatis dari laporan yang diunggah." />
                   <Rp label="Rata-rata belanja per transaksi" value={b.atv} onChange={(v) => upd({ atv: v })} help="Omzet dibagi jumlah transaksi (ATV, atau basket size)." /></div>
                 {inp.benchmarks.length > 1 && <button className="danger" style={{ marginTop: 8 }} onClick={() => set("benchmarks", inp.benchmarks.filter((_, k) => k !== i))}>Hapus outlet ini</button>}</div>); })}
@@ -168,7 +171,7 @@ export default function Page() {
               <Num label="Fee franchise" unit="% omzet" tag="data" value={+(inp.feePct * 100).toFixed(2)} onChange={(v) => set("feePct", v / 100)} />
               <Rp label="Biaya tetap per bulan" tag="data" value={inp.fixedCost} onChange={(v) => set("fixedCost", v)} help="Biaya yang tetap ada berapa pun penjualannya: gaji, BPJS, listrik, internet, dan lainnya. Bawaan Rp14,7 jt = rata-rata gaji+BPJS+listrik+internet outlet Anda; tambahkan biaya lain yang ada." />
               <Rp label="Sewa tunai per bulan" value={inp.rentMonthly} onChange={(v) => set("rentMonthly", v)} help="Isi 0 bila bangunan milik mitra." /></div>
-            <div className="drop" style={{ marginTop: 12 }}><label className="btn" style={{ margin: 0 }}>Hitung margin dari Excel</label><span className="mute">Pilih file mutasi persediaan yang punya kolom PENJUALAN, HPP, MARGIN</span><label className="btn ghost" style={{ margin: 0 }}>Pilih file<input type="file" accept=".xlsx" hidden onChange={(e) => onMargin(e.target.files)} /></label></div>
+            <div className="drop" style={{ marginTop: 12 }}><label className="btn" style={{ margin: 0 }}>Hitung margin dari Excel</label><span className="mute">Pilih file mutasi persediaan yang punya kolom PENJUALAN, HPP, MARGIN</span><label className="btn ghost" style={{ margin: 0 }}>Pilih file<input type="file" accept=".xlsx" hidden onChange={(e) => { const f = e.target.files; onMargin(f).finally(() => { e.target.value = ""; }); }} /></label></div>
             <p className="mute">Margin dari satu bulan dan satu outlet belum tentu mewakili semua outlet. Makin banyak data, makin akurat.</p></section>}
 
           {step === 3 && <section className="card"><h2>4. Apotek dan fasilitas kesehatan sekitar</h2>

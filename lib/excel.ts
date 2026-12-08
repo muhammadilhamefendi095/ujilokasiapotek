@@ -9,7 +9,7 @@ const num = (v: unknown): number | null => (typeof v === "number" && isFinite(v)
 export function parseRealisasi(buf: ArrayBuffer, file: string): RealisasiSummary {
   const wb = XLSX.read(buf, { type: "array" });
   const name = wb.SheetNames.find((n) => n.toUpperCase().includes("REALISASI"));
-  if (!name) throw new Error(`${file}: tidak ada sheet "REALISASI".`);
+  if (!name) throw new Error(`${file}: tidak ada sheet "REALISASI" (sheet yang ada: ${wb.SheetNames.join(", ")}). Pastikan ini laporan REALISASI, bukan Cashflow atau laporan lain.`);
   const rows = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[name], { header: 1, raw: true, defval: null });
   const dates = new Set<string>(); let trx = 0, omzet = 0, last = "";
   for (let i = 5; i < rows.length; i++) {
